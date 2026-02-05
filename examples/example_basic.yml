@@ -1,0 +1,14 @@
+metadata:
+  name: test-service
+service:
+  image: gcr.io/knative-samples/knative-route-demo:green
+  serviceType: http
+  port: 8080
+  readinessProbe:
+    initialDelaySeconds: 5
+    path: /
+  env:
+    - name: ENV
+      value: "staging"
+    - name: AYAYA
+      value: "ayaya"

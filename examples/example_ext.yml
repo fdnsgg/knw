@@ -1,0 +1,16 @@
+metadata:
+  name: test-service
+service:
+  extService:
+    host: test-service.backend.staging.getground.co.uk
+  image: gcr.io/knative-samples/knative-route-demo:blue
+  serviceType: http
+  port: 8080
+  readinessProbe:
+    initialDelaySeconds: 5
+    path: /
+  env:
+    - name: ENV
+      value: "staging"
+    - name: AYAYA
+      value: "ayaya"

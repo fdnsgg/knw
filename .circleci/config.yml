@@ -1,0 +1,97 @@
+# Golang CircleCI 2.0 configuration file
+#
+# Check https://circleci.com/docs/2.0/language-go/ for more details
+version: 2.1
+orbs:
+  gcp-gcr: circleci/gcp-gcr@0.11.0
+
+references:
+  workspace_root: &workspace_root
+    /tmp/workspace
+  attach_workspace: &attach_workspace
+    attach_workspace:
+      at: *workspace_root
+
+commands:
+  build-push-docker:
+    description: "Build docker image and push to GCR"
+    parameters:
+      google_project_id:
+        type: string
+      service_account:
+        type: string
+      google_compute_zone:
+        type: string
+    steps:
+      - checkout
+      - *attach_workspace
+      - gcp-gcr/gcr-auth:
+          gcloud-service-key: << parameters.service_account >>
+          google-compute-zone: << parameters.google_compute_zone >>
+          google-project-id: << parameters.google_project_id >>
+      - run:
+          name: "Build docker image"
+          command: |
+            mkdir bin && mv /tmp/workspace/knw bin/knw
+            docker build -t eu.gcr.io/$<< parameters.google_project_id >>/knw:latest .
+      - gcp-gcr/push-image:
+          google-project-id: << parameters.google_project_id >>
+          image: knw
+          tag: latest
+          registry-url: eu.gcr.io
+
+jobs:
+  test:
+    docker:
+      - image: golang:1.18-buster
+    steps:
+      - checkout
+      - *attach_workspace
+      - run: 
+          name: "Make test"
+          command: make test
+
+  build:
+    docker:
+      - image: golang:1.18-buster
+    steps:
+      - checkout
+      - *attach_workspace
+      - run:
+          name: "Build docker image"
+          command: |
+            make build
+            cp bin/knw /tmp/workspace/
+      - persist_to_workspace:
+          root: *workspace_root
+          paths:
+            - knw
+
+  build-push-docker:
+    executor: gcp-gcr/default
+    steps:
+      - build-push-docker:
+          google_compute_zone: GOOGLE_COMPUTE_ZONE_STAGING
+          google_project_id: GOOGLE_PROJECT_ID_STAGING
+          service_account: GCLOUD_SERVICE_KEY_STAGING
+
+
+workflows:
+  version: 2
+  test:
+    jobs:
+      - test
+      - build:
+          requires:
+            - test
+          filters:
+            branches:
+              only: main
+      - build-push-docker:
+          context:
+            - be-deployment
+          requires:
+            - build
+          filters:
+            branches:
+              only: main

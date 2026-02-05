@@ -1,0 +1,23 @@
+metadata:
+  name: wallet-service
+  namespace: services
+service:
+  image: eu.gcr.io/staging-backend-236514/wallet-service:79bbf0b0ea4f2ebdf227f290e761187bb22ba5be
+  serviceType: grpc
+  port: 8080
+  serviceAccount:
+    secretKey: wallet-google-application-credentials
+    mountPath: /secrets/
+  cloudSqlProxy:
+    instanceName: terranova-staging-shared:europe-west1:terranova-staging-shared-mysql
+  autoscaling:
+    minScale: 1
+    maxScale: 4
+    window: 1h
+  readinessProbe:
+    initialDelaySeconds: 5
+  env:
+    - name: ENV
+      value: "staging"
+    - name: AYAYA
+      value: "ayaya"
